@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Number Guessing Game</title>
+  <style>
+    /* Reset and base layout */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+      color: #1e293b;
+      padding: 1rem;
+    }
+
+    /* Centered card */
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+      padding: 2rem 2.5rem;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: #0f172a;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Input and button row */
+    .guess-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: #3b82f6;
+    }
+
+    input[type="number"]:disabled {
+      background: #f1f5f9;
+      cursor: not-allowed;
+    }
+
+    button {
+      padding: 0.75rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    #guess-btn {
+      background: #3b82f6;
+      color: white;
+    }
+
+    #guess-btn:hover:not(:disabled) {
+      background: #2563eb;
+    }
+
+    #guess-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Feedback and attempts */
+    #feedback {
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    #feedback.too-high {
+      color: #dc2626;
+    }
+
+    #feedback.too-low {
+      color: #d97706;
+    }
+
+    #feedback.correct {
+      color: #16a34a;
+    }
+
+    #attempts {
+      font-size: 0.95rem;
+      color: #64748b;
+      margin-bottom: 1rem;
+    }
+
+    /* Restart button — hidden until game is won */
+    #restart-btn {
+      display: none;
+      width: 100%;
+      background: #64748b;
+      color: white;
+    }
+
+    #restart-btn:hover {
+      background: #475569;
+    }
+
+    #restart-btn.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Number Guessing Game</h1>
+    <p class="subtitle">Guess a number between 1 and 100</p>
+
+    <div class="guess-row">
+      <input
+        type="number"
+        id="guess-input"
+        min="1"
+        max="100"
+        placeholder="Enter your guess"
+        aria-label="Your guess"
+      >
+      <button type="button" id="guess-btn">Guess</button>
+    </div>
+
+    <p id="feedback" aria-live="polite"></p>
+    <p id="attempts">Attempts: 0</p>
+
+    <button type="button" id="restart-btn">Restart Game</button>
+  </main>
+
+  <script>
+    // DOM elements
+    const guessInput = document.getElementById("guess-input");
+    const guessBtn = document.getElementById("guess-btn");
+    const feedbackEl = document.getElementById("feedback");
+    const attemptsEl = document.getElementById("attempts");
+    const restartBtn = document.getElementById("restart-btn");
+
+    // Game state
+    let secretNumber = 0;
+    let attempts = 0;
+    let gameWon = false;
+
+    // Pick a random integer from 1 to 100 (inclusive)
+    function generateSecretNumber() {
+      return Math.floor(Math.random() * 100) + 1;
+    }
+
+    // Reset feedback styling classes
+    function clearFeedbackClasses() {
+      feedbackEl.classList.remove("too-high", "too-low", "correct");
+    }
+
+    // Start or restart the game
+    function startGame() {
+      secretNumber = generateSecretNumber();
+      attempts = 0;
+      gameWon = false;
+
+      guessInput.value = "";
+      guessInput.disabled = false;
+      guessBtn.disabled = false;
+      guessInput.focus();
+
+      feedbackEl.textContent = "";
+      clearFeedbackClasses();
+      attemptsEl.textContent = "Attempts: 0";
+
+      restartBtn.classList.remove("visible");
+    }
+
+    // Handle one guess
+    function handleGuess() {
+      if (gameWon) return;
+
+      const raw = guessInput.value.trim();
+      const guess = Number(raw);
+
+      // Validate input
+      if (raw === "" || Number.isNaN(guess) || !Number.isInteger(guess)) {
+        feedbackEl.textContent = "Please enter a whole number.";
+        clearFeedbackClasses();
+        return;
+      }
+
+      if (guess < 1 || guess > 100) {
+        feedbackEl.textContent = "Enter a number between 1 and 100.";
+        clearFeedbackClasses();
+        return;
+      }
+
+      attempts += 1;
+      attemptsEl.textContent = "Attempts: " + attempts;
+      clearFeedbackClasses();
+
+      if (guess > secretNumber) {
+        feedbackEl.textContent = "Too High";
+        feedbackEl.classList.add("too-high");
+      } else if (guess < secretNumber) {
+        feedbackEl.textContent = "Too Low";
+        feedbackEl.classList.add("too-low");
+      } else {
+        // Correct guess
+        gameWon = true;
+        feedbackEl.textContent =
+          "Correct! You guessed it in " + attempts + " attempt" + (attempts === 1 ? "" : "s") + ".";
+        feedbackEl.classList.add("correct");
+
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+        restartBtn.classList.add("visible");
+      }
+    }
+
+    // Button click handlers
+    guessBtn.addEventListener("click", handleGuess);
+
+    // Allow Enter key to submit a guess
+    guessInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        handleGuess();
+      }
+    });
+
+    restartBtn.addEventListener("click", startGame);
+
+    // Initialize on page load
+    startGame();
+  </script>
+</body>
+</html>
